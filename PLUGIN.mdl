@@ -1,0 +1,310 @@
+---
+id: com.collectiveleap.plugin.crossSpace
+name: CrossSpacePlugin
+version: 0.1.0
+---
+
+A Composer plugin that lets a person bring a document from another of their spaces into the space they are working
+in: placed in a document there, or added to their session with the assistant. The person and the agents they work with
+read it as it currently stands, and it is changed only in its own space.
+
+## Dependencies
+
+```mdl
+uses org.dxos.spec.changelog: The dialect of this spec's `## Changelog` and its attribution rules.
+```
+
+```mdl
+uses org.dxos.plugin.markdown: Links to objects, and opening a linked object, in a Markdown document.
+```
+
+```mdl
+uses org.dxos.plugin.assistant: An assistant session's context, and what a plugin shows on a read-only host.
+```
+
+```mdl
+uses org.dxos.plugin.tldraw: What a plugin shows on a read-only host.
+```
+
+## Extensions
+
+The following extension dialects are used in this document.
+Each extension is defined in the Appendix or resolved via its URI.
+
+| Term       | URI                          |
+| ---------- | ---------------------------- |
+| `feat`     | `org.dxos.mdl.feat@1.0`      |
+| `scenario` | `org.dxos.mdl.scenario@1.0`  |
+| `decision` | `org.dxos.mdl.decision@1.0`  |
+
+## Features
+
+```mdl
+feat F-1: Read a document from another of your spaces
+  desc: |
+    While working in one space, a person brings in a document from another of their spaces, placed in a document in
+    the current space or added to their session with the assistant. The person and the agents they work with in the
+    current space read it as it currently stands. The person writes and maintains the document in its own space and
+    needs it as reference in another; a copy would fall out of date, so the reference shows the single original.
+
+  req F-1.1: A document from another of the person's spaces behaves as a document from the current space does, as the
+    specs this spec uses state. The requirements below state only what differs.
+
+  req F-1.2: A "/" command, in a Markdown document and in an assistant session, opens a search over the documents in
+    every space the person belongs to. Results from the current space are listed first.
+
+  req F-1.3: The person places the chosen document in a Markdown document as a link, which follows
+    org.dxos.plugin.markdown#F-4.2, or as its content, shown where it is placed. Placed as content, it shows the
+    document's current content.
+
+  req F-1.4: The person adds the chosen document to their assistant session. It is then part of the session's context
+    and is removed from it as any context object is (org.dxos.plugin.assistant#QA-3).
+
+  req F-1.5: An agent in an assistant session reads the current content of a document from another space when the
+    document was added to the session, or when it is placed in the document the session was opened on. A session
+    with neither cannot read it.
+
+  req F-1.6: Opening a reference to a document from another space, which follows org.dxos.plugin.markdown#F-4.3, opens
+    the document in its own space, where the person can edit it.
+
+  req F-1.7: When the document's space is closed on this device, placing the document or adding it to a session opens
+    that space.
+
+  req F-1.8: When the person is no longer a member of the document's space, the reference shows that the document is
+    unavailable.
+```
+
+```mdl
+feat F-2: Documents from another space are read-only and labelled
+  desc: |
+    The parts of the cross-space feature that need extension points Composer does not have today. They build on
+    [F-1].
+
+  req F-2.1: Wherever a document from another space appears, it clearly shows the space it comes from: in search
+    results, where it is placed in a document, and in an assistant session it was added to.
+
+  req F-2.2: A document from another space, wherever it appears in the current space, shows as its plugin's Read-only
+    Host requirements describe, for example org.dxos.plugin.tldraw#F-9 and org.dxos.plugin.assistant#F-10.
+
+  req F-2.3: An agent that tries to change a document from another space leaves it as it was, and is told that the
+    document is read-only from this space.
+
+  req F-2.4: The "@" search in a Markdown document and in an assistant session offers documents from every space the
+    person belongs to, as [F-1.2] describes for the "/" command.
+
+  req F-2.5: When the document's space is closed on this device, reading a reference to it opens that space.
+
+  req F-2.6: When an agent reads a reference to a document from another space that is unavailable, it is told so.
+```
+
+## Acceptance
+
+```mdl
+scenario T-1: The search offers documents from every space
+  given:
+    - the person is a member of the spaces "Work" and "Research"
+    - "Research" holds a document named "Pricing notes"
+    - "Work" holds a document named "Pricing plan"
+    - the person is working in "Work"
+  when: the person chooses the "/" command to reference a document from another space, then types "Pricing" in its search
+  then:
+    - both documents are offered, in one list
+    - "Pricing plan", from the current space, is listed first
+```
+
+```mdl
+scenario T-2: Place a document from another space as its content
+  given:
+    - the person is writing the document "Q1 plan" in "Work"
+    - "Research" holds a document named "Pricing notes"
+  when: the person chooses "Pricing notes" from the search, to show its content
+  then:
+    - "Pricing notes" is placed at that point in "Q1 plan"
+    - the content of "Pricing notes" shows there
+```
+
+```mdl
+scenario T-3: Place a document from another space as a link
+  given:
+    - the person is writing the document "Q1 plan" in "Work"
+    - "Research" holds a document named "Pricing notes"
+  when: the person chooses "Pricing notes" from the search, as a link
+  then: a link named "Pricing notes" is placed at that point in "Q1 plan"
+```
+
+```mdl
+scenario T-4: A placed document shows its current content
+  given: "Pricing notes" from "Research" is placed as its content in "Q1 plan" in "Work"
+  when: someone changes "Pricing notes" in "Research"
+  then: the person reading "Q1 plan" sees the changed content
+```
+
+```mdl
+scenario T-5: Add a document from another space to an assistant session
+  given:
+    - the person is in an assistant session in "Work"
+    - "Research" holds a document named "Pricing notes"
+  when: the person chooses "Pricing notes" with the assistant's "/" command
+  then: "Pricing notes" is listed among what the session includes
+```
+
+```mdl
+scenario T-6: An agent reads a document from another space added to its session
+  given: "Pricing notes" from "Research" was added to an assistant session in "Work"
+  when: the assistant reads "Pricing notes"
+  then: the assistant can read the current content of "Pricing notes"
+```
+
+```mdl
+scenario T-7: An agent reads a document from another space placed in its chat's document
+  given: "Q1 plan" in "Work" has "Pricing notes" from "Research" placed in it
+  when: the person opens an assistant chat on "Q1 plan"
+  then: the assistant can read the current content of "Pricing notes"
+```
+
+```mdl
+scenario T-8: An agent cannot reach a document from another space outside its session
+  given: an assistant session in "Work" includes neither "Pricing notes" nor a document with "Pricing notes" placed in it
+  when: the assistant looks for "Pricing notes"
+  then: the assistant cannot read "Pricing notes"
+```
+
+```mdl
+scenario T-9: Open a document from another space in its own space
+  given: "Pricing notes" from "Research" is placed in "Q1 plan" in "Work", or listed in an assistant session there
+  when: the person opens "Pricing notes" from the reference
+  then:
+    - "Pricing notes" opens in "Research"
+    - the person can edit it there
+```
+
+```mdl
+scenario T-10: The document's space is opened when the document is referenced
+  given: "Research" is closed on this device
+  when: the person places "Pricing notes" from "Research", or adds it to a session
+  then: "Research" is opened, and "Pricing notes" shows its current content
+```
+
+```mdl
+scenario T-11: The person is no longer a member of the document's space
+  given:
+    - "Pricing notes" from "Research" is placed in "Q1 plan" in "Work"
+    - the person has left "Research"
+  when: the person reads "Q1 plan"
+  then: "Pricing notes" shows as unavailable
+```
+
+```mdl
+scenario T-12: Each place a document from another space appears shows its space
+  given: "Pricing notes" from "Research" is offered in a search, placed in "Q1 plan" in "Work", and added to an assistant session there
+  when: the person looks at each of them
+  then: each clearly shows that "Pricing notes" comes from "Research"
+```
+
+```mdl
+scenario T-13: An agent cannot change a document from another space
+  given: "Pricing notes" from "Research" was added to an assistant session in "Work"
+  when: the assistant tries to change "Pricing notes"
+  then:
+    - "Pricing notes" stays as it was
+    - the assistant is told that "Pricing notes" is read-only from this space
+```
+
+## Changelog
+
+Every change to this spec adds a decision, newest last. See `lang/changelog.mdl` for the attribution rules.
+
+```mdl
+decision D-1: A person can reference a document in one of their spaces, read-only, from another of their spaces. The first version serves the person alone.
+  date: 2026-12-14
+  by: user:Steve
+  affects: [F-1]
+```
+
+```mdl
+decision D-2: The person and the agents they work with in the current space can read the referenced document. It can be placed in a document, or added to an assistant session without being placed in any document. Writing to it from the current space may come later and is not defined.
+  date: 2026-12-14
+  by: user:Steve
+  affects: [F-1, F-1.3, F-1.4, F-1.5]
+```
+
+```mdl
+decision D-3: A document placed in another document is readable by an agent when the agent's session includes the document it is placed in.
+  date: 2026-12-14
+  by: user:Steve
+  affects: [F-1.5]
+```
+
+```mdl
+decision D-4: The feature reads as F-1's description, and its behaviour divides into finding a document, placing it, adding it to a session, an agent reading it, read-only, opening the original, and when it cannot be shown. Fills in [D-1] and [D-2].
+  date: 2026-12-14
+  by: agent:claude-code
+  for: user:Steve
+  affects: [F-1, F-2]
+  why: Each part is a behaviour the person or an agent can observe and a scenario can check.
+```
+
+```mdl
+decision D-5: Approve [D-4].
+  date: 2026-12-14
+  by: user:Steve
+```
+
+```mdl
+decision D-6: One search covers every space the person belongs to, and wherever a document from another space appears it clearly shows the space it comes from.
+  date: 2026-12-14
+  by: user:Steve
+  affects: [F-1.2, F-2.1]
+```
+
+```mdl
+decision D-7: A document from another space can be placed as a link or as its content, as a document from the current space can.
+  date: 2026-12-14
+  by: user:Steve
+  affects: [F-1.3]
+```
+
+```mdl
+decision D-8: Adding a document from another space to an assistant session behaves as adding a document from the current space does.
+  date: 2026-12-14
+  by: user:Steve
+  affects: [F-1.4]
+```
+
+```mdl
+decision D-9: Opening a reference opens the document in its own space, where the person can edit it.
+  date: 2026-12-14
+  by: user:Steve
+  affects: [F-1.6]
+```
+
+```mdl
+decision D-10: When the document's space is closed on this device, the space is opened without the person asking.
+  date: 2026-12-14
+  by: user:Steve
+  affects: [F-1.7, F-2.5]
+```
+
+```mdl
+decision D-11: The plugin uses only extension points Composer already provides, and changes no existing Composer code or spec. Read-only and the space label, which need new extension points, form a later feature, F-2, that builds on F-1.
+  date: 2026-12-14
+  by: user:Steve
+  affects: [F-1, F-2]
+```
+
+```mdl
+decision D-12: Within the existing extension points, the search starts from a "/" command rather than "@"; an agent reads a placed document only in a chat opened on the document it is placed in; a closed space opens when the document is referenced, not when it is read; and an agent is not told when a document is unavailable. The "@" search, opening on read and telling the agent move to F-2. Fills in [D-11].
+  date: 2026-12-14
+  by: agent:claude-code
+  for: user:Steve
+  affects: [F-1.2, F-1.5, F-1.7, F-2.4, F-2.5, F-2.6]
+  why: The "@" search reads only the current space, Composer offers no point to act before a reference is read, and an object an agent cannot load is dropped from its session without notice; a plugin can contribute a "/" command and the bindings of a chat opened on a document.
+  rejected:
+    - Amending org.dxos.plugin.markdown#F-4.1 to search every space: it changes an existing spec, which [D-11] rules out.
+```
+
+```mdl
+decision D-13: Approve [D-12].
+  date: 2026-12-14
+  by: user:Steve
+```
