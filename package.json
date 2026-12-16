@@ -8,6 +8,7 @@
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "postinstall": "patch-package"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@dxos/plugin-testing": "0.18.0-next-341bb91bea2b43152acc9688ecaa64879138e035",
+    "@playwright/test": "1.66.0",
     "@types/react": "19.3.4",
     "@vitejs/plugin-react": "^6.0.0",
     "patch-package": "8.0.1",
