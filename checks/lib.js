@@ -200,6 +200,12 @@ export const crossSpaceCommand = async (query) => {
   throw new Error(`"/cross-space ${query}" opened no search after three tries.`);
 };
 
+/** Waits until the assistant has finished its reply: the chat shows "Generating" while it works. */
+export const replyFinished = async (ms = 180_000) => {
+  await until(() => text().includes('Generating'), 30_000);
+  return until(() => !text().includes('Generating'), ms);
+};
+
 /** The chat's context drawer text, its context objects and its skills, opening the drawer as a person would. */
 export const chatDrawer = () => {
   const toggle = document.querySelector('[data-testid="assistant.toggle-context"]');
@@ -297,13 +303,24 @@ export const searchFor = async (query) => {
 export const searchDialog = () => document.querySelector('[data-testid="crossSpace.searchDialog"]');
 
 /** The search dialog's results, in the order offered. */
-export const searchResults = () =>
-  [...(searchDialog()?.querySelectorAll('[role=option]') ?? [])].map((option) => option.textContent.trim());
+const options = () => [...(searchDialog()?.querySelectorAll('[role=option]') ?? [])];
+
+/** A result's document name and the name of the space it comes from, as the search shows them. */
+const resultOf = (option) => {
+  const [name, space] = [...option.querySelectorAll('span')].map((span) => span.textContent.trim());
+  return { name, space };
+};
+
+/** The names of the documents the search offers, in order. */
+export const searchResults = () => options().map((option) => resultOf(option).name);
+
+/** The documents the search offers, each with the space it shows, in order. */
+export const searchResultsWithSpaces = () => options().map(resultOf);
 
 /** Chooses the document with this name in the open search dialog, as a person would. */
 export const choose = async (label) => {
   const option = await until(() =>
-    [...(searchDialog()?.querySelectorAll('[role=option]') ?? [])].find((element) => element.textContent.trim() === label),
+    options().find((option) => resultOf(option).name === label),
   );
   if (!option) {
     throw new Error(`The search offers no "${label}"; it offers: ${searchResults().join(', ') || 'nothing'}.`);

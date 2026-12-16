@@ -108,6 +108,13 @@ export default Plugin.define(meta).pipe(
   ),
   Plugin.addModule(
     Capability.lazyModule(
+      'spaceLabels',
+      { provides: [MarkdownCapabilities.ExtensionProvider], activatesOn: ActivationEvents.Startup },
+      () => import('./capabilities/space-labels.ts'),
+    ),
+  ),
+  Plugin.addModule(
+    Capability.lazyModule(
       'slashCommands',
       { provides: [AssistantCapabilities.SlashCommands], activatesOn: ActivationEvents.Startup },
       () => import('./capabilities/slash-commands.ts'),

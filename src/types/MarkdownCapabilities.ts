@@ -1,5 +1,6 @@
+import type { Obj } from '@dxos/echo';
 import type * as Theme from '@dxos/react-ui/Theme';
-import type { EditorView } from '@dxos/ui-editor';
+import type { EditorView, Extension } from '@dxos/ui-editor';
 
 import * as Plugin from '@dxos/app-framework/Plugin';
 import type * as Operation from '@dxos/compute/Operation';
@@ -21,6 +22,11 @@ export type MenuExtension = {
 };
 
 export const MenuExtension = MarkdownNamespace.make<MenuExtension>()('menuExtension');
+
+/** Editor extensions a plugin adds to Markdown documents, given the document the editor is open on. */
+export type ExtensionProvider = (props: { document?: Obj.Unknown }) => Extension | undefined;
+
+export const ExtensionProvider = MarkdownNamespace.make<ExtensionProvider[]>()('extensions');
 
 /** Markdown's registry of open editors, by the editor's id or by the id of the document it is open on. */
 export type EditorViewRegistry = {

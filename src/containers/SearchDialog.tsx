@@ -95,6 +95,8 @@ export const SearchDialog = ({
                 key={result.uri}
                 value={result.uri}
                 label={result.label}
+                // PLUGIN.mdl F-2.1: each result shows the space it comes from.
+                suffix={result.spaceName}
                 icon='ph--file-text--regular'
                 onSelect={() => void handleSelect(result)}
               />
