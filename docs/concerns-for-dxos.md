@@ -42,6 +42,22 @@ decided with the team. Code locations name a package and a symbol, as installed 
     Composer checks those versions is not yet known. This plugin, pinned to `0.18.0-next-341bb91`, already met two
     differences: Preview's build has no `Harness` in `@dxos/assistant` and no `Operation.toolName`. Concern 4 makes
     the coupling hard to manage, because the author cannot see which build Preview runs.
+17. Composer's "Load from URL" fetches a plugin's manifest through Effect's HTTP client, which adds `traceparent` and
+    `b3` headers to every request (`TracerPropagationEnabled` defaults to true in `effect/http/HttpClient`). Those
+    headers make the browser send an `OPTIONS` check first, which GitHub Pages answers with 405, Cloudflare Pages with
+    405 and micro.blog with 404, so Composer reports `fetch-failed` and a plugin cannot be loaded from those hosts.
+    From Composer Preview, a plain `fetch` of the same manifest on GitHub Pages returns 200, and the same `fetch` with
+    either header added fails. The loader is `fetchManifest` in `@dxos/app-framework/PluginManifest`. This plugin is
+    installed from DXOS's private registry instead, whose server allows both headers.
+18. On macOS, the `dx` command-line tool fails to start with "SQLite 3.43.2 is below the 3.45.0 the index requires":
+    it loads the system's SQLite, and macOS ships 3.43.2. `dx` offers no setting to choose another SQLite. This
+    plugin's local `dx` wrapper sets `DYLD_LIBRARY_PATH=/opt/homebrew/opt/sqlite/lib`, so `dx` loads Homebrew's
+    SQLite 3.53.3.
+19. `dx registry publish --private` fails with "Worker exceeded memory limit" when the build holds the `vendor/` folder
+    that `composerPlugin` adds by default: 73 MB for this plugin. The `vendor/` folder lets a plugin's modules run on
+    DXOS's servers. The public upload streams its files, while the private upload goes to a separate endpoint,
+    `uploadPrivatePluginBundle` in `@dxos/edge-client`. This plugin builds with `vendor: false`, since none of its
+    modules run on DXOS's servers; its private upload is then 268 KB and succeeds.
 
 ## 1. An agent cannot read a document from another space, even when that document is in its chat's context
 
