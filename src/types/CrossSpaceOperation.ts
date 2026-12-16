@@ -61,6 +61,9 @@ export const OpenSearch = Operation.make({
     ),
     query: Schema.optional(Schema.String.annotate({ description: 'Text the search starts with.' })),
     placement: Schema.optional(Placement.annotate({ description: 'Where the chosen document is placed, if anywhere.' })),
+    choiceId: Schema.optional(
+      Schema.String.annotate({ description: 'Id of a command waiting on the choice, which the dialog reports to.' }),
+    ),
   }),
   output: Schema.Void,
 });
@@ -106,3 +109,28 @@ export const Place = Operation.make({
   output: Schema.Void,
   services: [Capability.Service],
 });
+
+/**
+ * PLUGIN.mdl F-1.4: the search reports what the person chose, or that it closed with no choice, to the command
+ * waiting on it.
+ */
+export const Choose = Operation.make({
+  meta: {
+    key: DXN.make('com.collectiveleap.operation.crossSpace.choose'),
+    name: 'Report a choice from the search',
+    description: 'Reports the document chosen in the search, or that it closed with none, to the command waiting on it.',
+    icon: 'ph--check--regular',
+  },
+  input: Schema.Struct({
+    choiceId: Schema.String.annotate({ description: 'Id of the command waiting on the choice.' }),
+    result: Schema.optional(
+      Schema.Struct({
+        uri: Schema.String.annotate({ description: 'URI of the chosen document.' }),
+        label: Schema.String.annotate({ description: 'Name of the chosen document.' }),
+      }),
+    ),
+  }),
+  output: Schema.Void,
+});
+
+export type ChooseInput = Operation.Definition.Input<typeof Choose>;

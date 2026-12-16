@@ -14,12 +14,19 @@ export type SearchDialogProps = {
   spaceId?: string;
   /** Text the search starts with. */
   query?: string;
-  /** Where the chosen document is placed (PLUGIN.mdl F-1.3); absent, choosing only closes the dialog. */
+  /** Where the chosen document is placed (PLUGIN.mdl F-1.3). */
   placement?: CrossSpaceOperation.Placement;
+  /** Id of a command waiting on the choice (PLUGIN.mdl F-1.4), told what was chosen, or that nothing was. */
+  choiceId?: string;
 };
 
 /** PLUGIN.mdl F-1.2: searches the documents in every space the person belongs to, the current space's first. */
-export const SearchDialog = ({ spaceId: spaceIdProp, query: initialQuery = '', placement }: SearchDialogProps) => {
+export const SearchDialog = ({
+  spaceId: spaceIdProp,
+  query: initialQuery = '',
+  placement,
+  choiceId,
+}: SearchDialogProps) => {
   const { invokePromise } = Hooks.useOperationInvoker();
   const activeSpace = ToolkitHooks.useActiveSpace();
   const spaceId = spaceIdProp ?? activeSpace?.id;
@@ -43,15 +50,26 @@ export const SearchDialog = ({ spaceId: spaceIdProp, query: initialQuery = '', p
     };
   }, [invokePromise, query, spaceId]);
 
-  // Opened from a Markdown "/" entry, choosing places the document; adding it to a session (F-1.4) is not built yet.
+  // A waiting command is told when the dialog closes, however it closes; a choice made first wins.
+  useEffect(() => {
+    if (!choiceId) {
+      return;
+    }
+    return () => void invokePromise(CrossSpaceOperation.Choose, { choiceId });
+  }, [invokePromise, choiceId]);
+
+  // From a Markdown "/" entry, choosing places the document; from "/cross-space", the command adds it to the session.
   const handleSelect = useCallback(
     async ({ uri, label }: CrossSpaceOperation.SearchResult) => {
+      if (choiceId) {
+        await invokePromise(CrossSpaceOperation.Choose, { choiceId, result: { uri, label } });
+      }
       await invokePromise(LayoutOperation.UpdateDialog, { state: false });
       if (placement) {
         await invokePromise(CrossSpaceOperation.Place, { ...placement, uri, label });
       }
     },
-    [invokePromise, placement],
+    [invokePromise, placement, choiceId],
   );
 
   return (

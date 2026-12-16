@@ -15,6 +15,7 @@ export default Capability.makeModule(
         CrossSpaceOperation.Search.pipe(Operation.lazyHandler(() => import('../operations/search.ts'))),
         CrossSpaceOperation.OpenSearch.pipe(Operation.lazyHandler(() => import('../operations/open-search.ts'))),
         CrossSpaceOperation.Place.pipe(Operation.lazyHandler(() => import('../operations/place.ts'))),
+        CrossSpaceOperation.Choose.pipe(Operation.lazyHandler(() => import('../operations/choose.ts'))),
         CrossSpaceOperation.SearchToPlaceLink.pipe(
           Operation.lazyHandler(() =>
             import('../operations/search-to-place.ts').then(({ searchToPlaceLink }) => ({ default: searchToPlaceLink })),

@@ -78,12 +78,22 @@ describe('PLUGIN.mdl T-1, when: the person chooses the "/" command to reference 
     expect(command).toBeDefined();
 
     const { invokePromise } = harness.get(Capabilities.OperationInvoker);
-    const context = { db: { spaceId: 'work-space' }, invoke: invokePromise } as unknown as SlashCommand.SlashCommandContext;
-    const result = await command!.execute('Pricing', context);
-    expect(result).not.toBeInstanceOf(Error);
+    const binder = { bind: async () => {} };
+    const context = {
+      db: { spaceId: 'work-space' },
+      invoke: invokePromise,
+      binder,
+    } as unknown as SlashCommand.SlashCommandContext;
+    const sent = command!.execute('Pricing', context);
+    await new Promise((resolve) => setTimeout(resolve, 100));
     expect(recorder.opened).toMatchObject([
       { subject: SEARCH_DIALOG, props: { spaceId: 'work-space', query: 'Pricing' } },
     ]);
+
+    // The command waits on the search; closing it with no choice ends the command.
+    const { choiceId } = (recorder.opened[0].props ?? {}) as { choiceId: string };
+    await harness.invoke(CrossSpaceOperation.Choose, { choiceId });
+    expect(await sent).toEqual({});
   });
 
   test("the entry's input matches what Markdown's \"/\" menu passes", () => {
