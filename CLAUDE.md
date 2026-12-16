@@ -13,6 +13,31 @@ in. `PLUGIN.mdl` is its spec. `docs/what-composer-already-does.md` records what 
   repository.
 - Do not read or change anything in a local checkout of the DXOS monorepo (`~/sandbox/dxos`).
 
+## Publishing and checks
+
+- The plugin is delivered through DXOS's private registry, listed only to Steve's Composer identity. He installs or
+  updates it in Composer under Plugins → Registry, on any device signed in as that identity. Follow the skill's
+  `PUBLISHING.md`, with these additions:
+  - Start from `origin/main`. A local `main` may be behind it.
+  - Raise `version` in `package.json` before each publish. A version publishes once.
+  - On macOS, `dx` needs SQLite 3.45 or newer, and macOS ships 3.43. Add
+    `DYLD_LIBRARY_PATH=/opt/homebrew/opt/sqlite/lib` in front of the `exec` line of the `.dxos/dx` wrapper, so it
+    loads Homebrew's SQLite (concern 18).
+  - `dx account login` can print its approval link as a blank line. Build it from the code and the port `dx` listens
+    on: `https://preview.composer.space/?cliLogin=http://127.0.0.1:<port>/cli-login&cliLoginState=<code>`,
+    URL-encoded. `lsof -nP -a -c dx -iTCP -sTCP:LISTEN` names the port.
+  - Keep `vendor: false` in `vite.config.ts`. With the `vendor/` folder the private upload fails (concern 19).
+- A plugin cannot be loaded by URL from a static host such as GitHub Pages, because Composer's loader sends tracing
+  headers those hosts refuse (concern 17).
+- Run the checks in Brave with the Vite dev server serving `checks/`. Dev Server stays disabled in Composer, so the
+  checks exercise the installed copy. In the page:
+  `const checks = await import(`http://localhost:3967/checks/run.js?t=${Date.now()}`)`, then `checks.start('T-1')`,
+  then `checks.status()` until `done` is true.
+- A check that needs Markdown's "/" menu pauses with `status().waitingFor` set to `"/"`, because the menu opens only
+  for a real keystroke. Click the end of the open document's last line through Claude in Chrome, press End, type
+  "/", then set `globalThis.__crossSpaceChecks.waitingFor = undefined`. The check carries on from there.
+- T-11 deletes the test space "Cross-space test: Research"; the other checks create it again.
+
 ## Spec and tests
 
 - Keep `PLUGIN.mdl` in its current format, with its given/when/then scenarios.
