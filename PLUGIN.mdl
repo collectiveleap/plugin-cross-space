@@ -374,3 +374,21 @@ decision D-18: An agent is not told when a document from another space is unavai
   why: An object an agent cannot load is dropped from its session without notice, and Composer gives a plugin no way to tell the agent (DXOS concern 13).
 ```
 
+
+```mdl
+decision D-19: In an assistant session, a document from another space is listed by its name alone, without its space. T-12 is met for the search and for a placed document.
+  date: 2026-12-16
+  by: agent:claude-code
+  for: user:Steve
+  affects: [F-2.1]
+  why: Assistant lists what a session includes by each object's name, and Composer offers a plugin no way to add to that list (DXOS concern 14).
+```
+
+```mdl
+decision D-20: A document from another space placed in a document can be changed from the current space, as its original can. F-2.2 is not met.
+  date: 2026-12-16
+  by: agent:claude-code
+  for: user:Steve
+  affects: [F-2.2]
+  why: Markdown gives a plugin's editor extension the document an editor shows, not the document it is placed in, so a plugin cannot tell a placed document from its original (DXOS concern 15).
+```

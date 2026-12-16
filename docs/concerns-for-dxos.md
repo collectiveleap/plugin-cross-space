@@ -21,7 +21,8 @@ decided with the team. Code locations name a package and a symbol, as installed 
 7. Node cannot load `@dxos/react-ui-list`, so a plugin's tests need Vite to load that package for them.
 8. `Config2` is undefined in Vitest when `vite.config.ts` loads `composerPlugin`, so a plugin's tests need a separate
    Vitest config.
-9. The test app cannot run an agent's tool as a chat runs it, so a plugin's tests run the tool's handler directly.
+9. The test app cannot run an agent's tool as a chat runs it, so a plugin's tests run the tool through Composer's
+   operation runner rather than through a chat.
 10. Composer asks plugins for a document's context only when it opens or creates that document's companion chat, not
     when the document is added to a session in another way. A chat started with New Chat beside the document gets
     none of its context, not even the document itself.
@@ -31,6 +32,10 @@ decided with the team. Code locations name a package and a symbol, as installed 
     when one of its documents is read.
 13. An object an agent cannot load is dropped from its session without notice, and a plugin cannot tell the agent it
     is unavailable.
+14. Assistant lists what a session includes by each object's name alone, and a plugin cannot add the space an object
+    comes from.
+15. Markdown gives a plugin's editor extension the document an editor shows, not the document it is placed in, so a
+    plugin cannot make a placed document read-only while its original stays editable.
 
 ## 1. An agent cannot read a document from another space, even when that document is in its chat's context
 
