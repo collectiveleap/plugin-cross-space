@@ -134,3 +134,28 @@ export const Choose = Operation.make({
 });
 
 export type ChooseInput = Operation.Definition.Input<typeof Choose>;
+
+/**
+ * PLUGIN.mdl F-1.5: an agent's tool that reads a document from another space. The database skill's read tool reads
+ * only from the chat's own space, so it cannot.
+ */
+export const ReadDocument = Operation.make({
+  meta: {
+    key: DXN.make('com.collectiveleap.operation.crossSpace.readDocument'),
+    name: 'Read a document from another space',
+    description:
+      'Reads the current name and text of a document from another space. Pass its address as the chat\'s context ' +
+      'lists it (echo://<space>/<object>).',
+    icon: 'ph--book-open--regular',
+  },
+  input: Schema.Struct({
+    document: Schema.String.annotate({ description: "The document's address, as the chat's context lists it." }),
+  }),
+  output: Schema.Struct({
+    name: Schema.String.annotate({ description: "The document's name." }),
+    content: Schema.String.annotate({ description: "The document's current text, in Markdown." }),
+  }),
+  services: [Capability.Service],
+});
+
+export type ReadDocumentOutput = Operation.Definition.Output<typeof ReadDocument>;

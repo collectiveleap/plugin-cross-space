@@ -114,6 +114,14 @@ export default Plugin.define(meta).pipe(
     ),
   ),
   Plugin.addModule(
+    Capability.lazyModule(
+      'subjectContext',
+      { provides: [AssistantCapabilities.SubjectContext], activatesOn: ActivationEvents.Startup },
+      () => import('./capabilities/subject-context.ts'),
+    ),
+  ),
+  Plugin.addModule(AppCapability.skillDefinition(() => import('./capabilities/skill-definition.ts'))),
+  Plugin.addModule(
     AppCapability.operationHandler(() => import('./capabilities/operation-handler.ts'), {
       environments: ['browser', 'node', 'tauri'],
     }),

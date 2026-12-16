@@ -7,6 +7,7 @@ import { URI } from '@dxos/keys';
 import * as AssistantCapabilities from '@dxos/plugin-assistant/AssistantCapabilities';
 
 import { awaitChoice } from '../choices.ts';
+import { skillRef } from '../skill.ts';
 import * as CrossSpaceOperation from '../types/CrossSpaceOperation.ts';
 
 /**
@@ -35,7 +36,8 @@ const commands: SlashCommand.SlashCommand[] = [
       if (!document) {
         return {};
       }
-      await binder.bind({ objects: [Ref.fromURI(URI.make(document.uri)) as Ref.Ref<Obj.Unknown>] });
+      // The plugin's read tool comes with it: the agent's own read tool cannot reach another space (F-1.5).
+      await binder.bind({ skills: [skillRef()], objects: [Ref.fromURI(URI.make(document.uri)) as Ref.Ref<Obj.Unknown>] });
       return { summary: `Added ${document.label} to context.` };
     },
   },
