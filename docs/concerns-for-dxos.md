@@ -36,6 +36,12 @@ decided with the team. Code locations name a package and a symbol, as installed 
     comes from.
 15. Markdown gives a plugin's editor extension the document an editor shows, not the document it is placed in, so a
     plugin cannot make a placed document read-only while its original stays editable.
+16. A built plugin is tied to the one `@next` snapshot it was compiled against, while Composer Preview is rebuilt every
+    night, so a plugin that loads today can stop loading after a rebuild, until it is rebuilt and republished against
+    a newer snapshot. Its manifest lists the exact version of each `@dxos/*` package it was built with; whether
+    Composer checks those versions is not yet known. This plugin, pinned to `0.18.0-next-341bb91`, already met two
+    differences: Preview's build has no `Harness` in `@dxos/assistant` and no `Operation.toolName`. Concern 4 makes
+    the coupling hard to manage, because the author cannot see which build Preview runs.
 
 ## 1. An agent cannot read a document from another space, even when that document is in its chat's context
 
