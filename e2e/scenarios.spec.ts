@@ -12,6 +12,7 @@ const SCENARIOS: Record<string, string> = {
   'T-7': 'An agent reads a document from another space placed in a document in its session',
   'T-8': 'An agent cannot reach a document from another space outside its session',
   'T-9': 'Open a document from another space in its own space',
+  'T-11': "The person is no longer a member of the document's space",
   'T-12': 'Each place a document from another space appears shows its space',
   'T-13': 'An agent cannot change a document from another space',
   'T-14': 'Add a document from another space to an assistant session directly',
