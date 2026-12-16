@@ -46,17 +46,25 @@ const makeDialogRecorder = () => {
 };
 
 describe('PLUGIN.mdl T-1, when: the person chooses the "/" command to reference a document from another space', () => {
-  test('in a Markdown document, the "/" menu offers the command and choosing it opens the search', async () => {
+  test('in a Markdown document, the "/" menu offers a link entry and a content entry, and each opens the search to place that way', async () => {
     const recorder = makeDialogRecorder();
     await using harness = await Harness.createComposerTestApp({ plugins: [recorder.plugin(), CrossSpacePlugin()] });
 
-    const entry = harness
+    const entries = harness
       .getAll(MarkdownCapabilities.MenuExtension)
-      .find((extension) => extension.group.id === meta.profile.key);
-    expect(entry).toBeDefined();
+      .filter((extension) => extension.group.id === meta.profile.key);
+    expect(entries.map(({ label }) => label)).toEqual([
+      'Link to a document from another space',
+      'Content of a document from another space',
+    ]);
 
-    await harness.invoke(entry!.operation, { subject: 'editor', head: 0 });
-    expect(recorder.opened).toMatchObject([{ subject: SEARCH_DIALOG }]);
+    for (const entry of entries) {
+      await harness.invoke(entry.operation, { subject: 'editor', head: 7 });
+    }
+    expect(recorder.opened).toMatchObject([
+      { subject: SEARCH_DIALOG, props: { placement: { subject: 'editor', head: 7, as: 'link' } } },
+      { subject: SEARCH_DIALOG, props: { placement: { subject: 'editor', head: 7, as: 'content' } } },
+    ]);
   });
 
   test('in an assistant session, the "/" command opens the search with what follows it', async () => {

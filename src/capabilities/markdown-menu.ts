@@ -4,18 +4,29 @@ import * as Capability from '@dxos/app-framework/Capability';
 
 import config from '../../dx.config.ts';
 import * as CrossSpaceOperation from '../types/CrossSpaceOperation.ts';
-import * as MarkdownMenu from '../types/MarkdownMenu.ts';
+import * as MarkdownCapabilities from '../types/MarkdownCapabilities.ts';
 
-/** PLUGIN.mdl F-1.2: the "/" menu of a Markdown document offers the search over every space. */
+/** PLUGIN.mdl F-1.2, F-1.3: the "/" menu of a Markdown document offers the search over every space, to place a link or content. */
 export default Capability.makeModule(
   Effect.fnUntraced(function* () {
+    const group = { id: config.plugin.key, label: config.plugin.name };
+    // A pair, as Markdown's own "/" menu offers "Inline link" and "Inline object" for the current space.
     return [
-      Capability.contribute(MarkdownMenu.MenuExtension, {
-        id: `${config.plugin.key}.command.search`,
-        label: 'Document from another space',
-        icon: 'ph--magnifying-glass--regular',
-        group: { id: config.plugin.key, label: config.plugin.name },
-        operation: CrossSpaceOperation.OpenSearchFromEditor,
+      Capability.contribute(MarkdownCapabilities.MenuExtension, {
+        id: `${config.plugin.key}.command.placeLink`,
+        label: 'Link to a document from another space',
+        icon: 'ph--link--regular',
+        group,
+        order: 0,
+        operation: CrossSpaceOperation.SearchToPlaceLink,
+      }),
+      Capability.contribute(MarkdownCapabilities.MenuExtension, {
+        id: `${config.plugin.key}.command.placeContent`,
+        label: 'Content of a document from another space',
+        icon: 'ph--lego--regular',
+        group,
+        order: 1,
+        operation: CrossSpaceOperation.SearchToPlaceContent,
       }),
     ];
   }),

@@ -18,7 +18,7 @@ import * as AssistantCapabilities from '@dxos/plugin-assistant/AssistantCapabili
 import config from '../dx.config.ts';
 import { SEARCH_DIALOG } from './constants.ts';
 import { SearchDialog, type SearchDialogProps } from './containers/SearchDialog.tsx';
-import * as MarkdownMenu from './types/MarkdownMenu.ts';
+import * as MarkdownCapabilities from './types/MarkdownCapabilities.ts';
 
 export const meta = Plugin.getMetaFromConfig(config);
 
@@ -102,7 +102,7 @@ export default Plugin.define(meta).pipe(
   Plugin.addModule(
     Capability.lazyModule(
       'markdownMenu',
-      { provides: [MarkdownMenu.MenuExtension], activatesOn: ActivationEvents.Startup },
+      { provides: [MarkdownCapabilities.MenuExtension], activatesOn: ActivationEvents.Startup },
       () => import('./capabilities/markdown-menu.ts'),
     ),
   ),

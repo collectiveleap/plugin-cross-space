@@ -29,6 +29,24 @@ export const Search = Operation.make({
   services: [Capability.Service],
 });
 
+/**
+ * What Markdown's "/" menu passes the operation a plugin's entry names: the editor and the cursor position. It is
+ * stated here, not imported from `@dxos/plugin-markdown`, because that package pulls in a module Composer does not
+ * provide to plugins (`@dxos/ui-editor/types`), and the plugin then fails to load.
+ */
+export const EditorCommandInput = Schema.Struct({
+  subject: Schema.String.annotate({ description: 'Attendable id (or document id) of the editor surface.' }),
+  head: Schema.Number.annotate({ description: 'Document offset the command should insert at.' }),
+});
+
+/** Where a document chosen from the search is placed: the editor, the cursor position, and as a link or as content. */
+export const Placement = Schema.Struct({
+  ...EditorCommandInput.fields,
+  as: Schema.Literals(['link', 'content']).annotate({ description: 'Place the document as a link or as its content.' }),
+});
+
+export type Placement = Schema.Schema.Type<typeof Placement>;
+
 /** Opens the dialog that searches every space. */
 export const OpenSearch = Operation.make({
   meta: {
@@ -42,28 +60,49 @@ export const OpenSearch = Operation.make({
       Schema.String.annotate({ description: 'Id of the space the person is working in; the active space when absent.' }),
     ),
     query: Schema.optional(Schema.String.annotate({ description: 'Text the search starts with.' })),
+    placement: Schema.optional(Placement.annotate({ description: 'Where the chosen document is placed, if anywhere.' })),
   }),
   output: Schema.Void,
 });
 
-/**
- * What Markdown's "/" menu passes the operation a plugin's entry names: the editor and the cursor position. It is
- * stated here, not imported from `@dxos/plugin-markdown`, because that package pulls in a module Composer does not
- * provide to plugins (`@dxos/ui-editor/types`), and the plugin then fails to load.
- */
-export const EditorCommandInput = Schema.Struct({
-  subject: Schema.String.annotate({ description: 'Attendable id (or document id) of the editor surface.' }),
-  head: Schema.Number.annotate({ description: 'Document offset the command should insert at.' }),
-});
-
-/** The Markdown "/" menu's entry: opens the dialog that searches every space. */
-export const OpenSearchFromEditor = Operation.make({
+/** The Markdown "/" menu's link entry: opens the search, and places the chosen document as a link. */
+export const SearchToPlaceLink = Operation.make({
   meta: {
-    key: DXN.make('com.collectiveleap.operation.crossSpace.openSearchFromEditor'),
-    name: 'Search every space',
-    description: 'Opens, from a Markdown document, a dialog that searches the documents in every space.',
-    icon: 'ph--magnifying-glass--regular',
+    key: DXN.make('com.collectiveleap.operation.crossSpace.searchToPlaceLink'),
+    name: 'Link to a document from another space',
+    description: 'Opens, from a Markdown document, the search over every space, to place the chosen document as a link.',
+    icon: 'ph--link--regular',
   },
   input: EditorCommandInput,
   output: Schema.Void,
+});
+
+/** The Markdown "/" menu's content entry: opens the search, and places the chosen document as its content. */
+export const SearchToPlaceContent = Operation.make({
+  meta: {
+    key: DXN.make('com.collectiveleap.operation.crossSpace.searchToPlaceContent'),
+    name: 'Content of a document from another space',
+    description:
+      'Opens, from a Markdown document, the search over every space, to place the chosen document as its content.',
+    icon: 'ph--lego--regular',
+  },
+  input: EditorCommandInput,
+  output: Schema.Void,
+});
+
+/** PLUGIN.mdl F-1.3: places a document in a Markdown document, as a link or as its content. */
+export const Place = Operation.make({
+  meta: {
+    key: DXN.make('com.collectiveleap.operation.crossSpace.place'),
+    name: 'Place a document',
+    description: 'Places a document in the Markdown document open in an editor, as a link or as its content.',
+    icon: 'ph--link--regular',
+  },
+  input: Schema.Struct({
+    ...Placement.fields,
+    uri: Schema.String.annotate({ description: 'URI of the document to place.' }),
+    label: Schema.String.annotate({ description: 'Name of the document to place.' }),
+  }),
+  output: Schema.Void,
+  services: [Capability.Service],
 });

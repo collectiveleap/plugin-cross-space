@@ -8,11 +8,11 @@ import * as CrossSpaceOperation from '../types/CrossSpaceOperation.ts';
 
 const handler: Operation.WithHandler<typeof CrossSpaceOperation.OpenSearch> = CrossSpaceOperation.OpenSearch.pipe(
   Operation.withHandler(
-    Effect.fnUntraced(function* ({ spaceId, query }) {
+    Effect.fnUntraced(function* ({ spaceId, query, placement }) {
       yield* Operation.invoke(LayoutOperation.UpdateDialog, {
         subject: SEARCH_DIALOG,
         blockAlign: 'start',
-        props: { spaceId, query },
+        props: { spaceId, query, placement },
       });
     }),
   ),

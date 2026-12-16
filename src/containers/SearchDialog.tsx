@@ -14,10 +14,12 @@ export type SearchDialogProps = {
   spaceId?: string;
   /** Text the search starts with. */
   query?: string;
+  /** Where the chosen document is placed (PLUGIN.mdl F-1.3); absent, choosing only closes the dialog. */
+  placement?: CrossSpaceOperation.Placement;
 };
 
 /** PLUGIN.mdl F-1.2: searches the documents in every space the person belongs to, the current space's first. */
-export const SearchDialog = ({ spaceId: spaceIdProp, query: initialQuery = '' }: SearchDialogProps) => {
+export const SearchDialog = ({ spaceId: spaceIdProp, query: initialQuery = '', placement }: SearchDialogProps) => {
   const { invokePromise } = Hooks.useOperationInvoker();
   const activeSpace = ToolkitHooks.useActiveSpace();
   const spaceId = spaceIdProp ?? activeSpace?.id;
@@ -41,10 +43,16 @@ export const SearchDialog = ({ spaceId: spaceIdProp, query: initialQuery = '' }:
     };
   }, [invokePromise, query, spaceId]);
 
-  // Placing the chosen document (F-1.3) or adding it to a session (F-1.4) is not built yet; choosing closes the dialog.
-  const handleSelect = useCallback(() => {
-    void invokePromise(LayoutOperation.UpdateDialog, { state: false });
-  }, [invokePromise]);
+  // Opened from a Markdown "/" entry, choosing places the document; adding it to a session (F-1.4) is not built yet.
+  const handleSelect = useCallback(
+    async ({ uri, label }: CrossSpaceOperation.SearchResult) => {
+      await invokePromise(LayoutOperation.UpdateDialog, { state: false });
+      if (placement) {
+        await invokePromise(CrossSpaceOperation.Place, { ...placement, uri, label });
+      }
+    },
+    [invokePromise, placement],
+  );
 
   return (
     <Dialog.Content data-testid='crossSpace.searchDialog'>
@@ -70,7 +78,7 @@ export const SearchDialog = ({ spaceId: spaceIdProp, query: initialQuery = '' }:
                 value={result.uri}
                 label={result.label}
                 icon='ph--file-text--regular'
-                onSelect={handleSelect}
+                onSelect={() => void handleSelect(result)}
               />
             ))}
           </SearchList.Viewport>
