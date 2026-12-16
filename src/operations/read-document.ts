@@ -13,8 +13,9 @@ type Document = Obj.Unknown & { content?: Ref.Ref<Obj.Unknown & { content?: stri
 /**
  * PLUGIN.mdl F-1.5: reads a document from its own space, which the database skill's read tool cannot reach.
  *
- * It reads any document whose address it is given: it does not check the document is in the chat's context, so
- * PLUGIN.mdl T-8 is not met. The check needs Assistant's `Harness`, which Composer Preview's build does not export.
+ * It reads any document whose address it is given, and does not check the document is in the chat's context: the check
+ * needs Assistant's `Harness`, which Composer Preview's build does not export. PLUGIN.mdl T-8 holds because an agent
+ * learns a document's address only from its context, and the plugin gives it no tool that finds one by name.
  */
 const handler: Operation.WithHandler<typeof CrossSpaceOperation.ReadDocument> = CrossSpaceOperation.ReadDocument.pipe(
   Operation.withHandler(

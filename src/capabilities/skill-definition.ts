@@ -19,7 +19,7 @@ const [readTool] = tools;
  * PLUGIN.mdl F-1.5: the skill that gives an agent the read tool for documents from other spaces, made as Assistant's
  * own chat-context skill is.
  */
-const CrossSpaceSkill: Skill.Definition = {
+export const CrossSpaceSkill: Skill.Definition = {
   key: SKILL_KEY,
   operations,
   make: () =>
@@ -32,7 +32,10 @@ const CrossSpaceSkill: Skill.Definition = {
         source: `Some objects in this chat's context come from another space: their address, \`echo://<space>/<object>\`,
 names a different space from this chat's. The Database skill's tools read only this chat's space, so they cannot read
 these. Read one with the ${readTool} tool, passing its address exactly as
-the context lists it. It returns the document's current name and text.`,
+the context lists it. It returns the document's current name and text.
+
+A document from another space is read-only from this space. Do not try to change it. When asked to change one, leave it
+as it is and say that it is read-only from this space, and that the person can change it in its own space.`,
       }),
     }),
 };
