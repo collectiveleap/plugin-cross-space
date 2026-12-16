@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "publish:pages": "sh scripts/publish-pages.sh",
     "postinstall": "patch-package"
   },
   "dependencies": {
