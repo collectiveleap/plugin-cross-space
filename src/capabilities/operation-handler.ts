@@ -1,0 +1,23 @@
+import * as Effect from 'effect/Effect';
+
+import * as Capabilities from '@dxos/app-framework/Capabilities';
+import * as Capability from '@dxos/app-framework/Capability';
+import * as Operation from '@dxos/compute/Operation';
+import * as OperationHandlerSet from '@dxos/compute/OperationHandlerSet';
+
+import * as CrossSpaceOperation from '../types/CrossSpaceOperation.ts';
+
+export default Capability.makeModule(
+  Effect.fnUntraced(function* () {
+    return Capability.contribute(
+      Capabilities.OperationHandler,
+      OperationHandlerSet.lazy([
+        CrossSpaceOperation.Search.pipe(Operation.lazyHandler(() => import('../operations/search.ts'))),
+        CrossSpaceOperation.OpenSearch.pipe(Operation.lazyHandler(() => import('../operations/open-search.ts'))),
+        CrossSpaceOperation.OpenSearchFromEditor.pipe(
+          Operation.lazyHandler(() => import('../operations/open-search-from-editor.ts')),
+        ),
+      ]),
+    );
+  }),
+);

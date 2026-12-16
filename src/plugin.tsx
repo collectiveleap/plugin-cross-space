@@ -13,8 +13,12 @@ import * as AppCapability from '@dxos/app-toolkit/AppCapability';
 import * as AppNode from '@dxos/app-toolkit/AppNode';
 import * as AppNodeMatcher from '@dxos/app-toolkit/AppNodeMatcher';
 import * as AppSurface from '@dxos/app-toolkit/AppSurface';
+import * as AssistantCapabilities from '@dxos/plugin-assistant/AssistantCapabilities';
 
 import config from '../dx.config.ts';
+import { SEARCH_DIALOG } from './constants.ts';
+import { SearchDialog, type SearchDialogProps } from './containers/SearchDialog.tsx';
+import * as MarkdownMenu from './types/MarkdownMenu.ts';
 
 export const meta = Plugin.getMetaFromConfig(config);
 
@@ -79,17 +83,41 @@ export default Plugin.define(meta).pipe(
     provides: [Capabilities.ReactSurface],
     activate: () =>
       Effect.succeed([
-        Capability.contribute(
-          Capabilities.ReactSurface,
+        Capability.contribute(Capabilities.ReactSurface, [
           // Renders the page's article: the node's `data` is the subject.
           Surface.create({
             id: 'helloArticle',
             filter: AppSurface.literal(AppSurface.Article, PAGE),
             component: HelloArticle,
           }),
-        ),
+          Surface.create({
+            id: 'searchDialog',
+            filter: AppSurface.component<SearchDialogProps>(AppSurface.Dialog, SEARCH_DIALOG),
+            component: SearchDialog,
+            props: ({ data: { props } }) => props ?? {},
+          }),
+        ]),
       ]),
   }),
+  Plugin.addModule(
+    Capability.lazyModule(
+      'markdownMenu',
+      { provides: [MarkdownMenu.MenuExtension], activatesOn: ActivationEvents.Startup },
+      () => import('./capabilities/markdown-menu.ts'),
+    ),
+  ),
+  Plugin.addModule(
+    Capability.lazyModule(
+      'slashCommands',
+      { provides: [AssistantCapabilities.SlashCommands], activatesOn: ActivationEvents.Startup },
+      () => import('./capabilities/slash-commands.ts'),
+    ),
+  ),
+  Plugin.addModule(
+    AppCapability.operationHandler(() => import('./capabilities/operation-handler.ts'), {
+      environments: ['browser', 'node', 'tauri'],
+    }),
+  ),
   // Ships PLUGIN.mdl, so the registry's detail view can open the spec.
   Plugin.addModule(
     AppCapability.pluginAsset({
