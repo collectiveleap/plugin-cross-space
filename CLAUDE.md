@@ -59,5 +59,7 @@ in. `PLUGIN.mdl` is its spec. `docs/what-composer-already-does.md` records what 
 - Keep every scenario as repeatable tests at three levels:
   - a Vitest test;
   - a script in `checks/`, named after the scenario, that Claude runs in Brave;
-  - a Playwright test that a pipeline can run, where a fresh browser can run the scenario.
+  - a Playwright test, kept ready for a pipeline. A fresh browser cannot sign in to Composer yet (see
+    `playwright.config.ts`), so these tests are not run, and "all the tests" means the Vitest tests and the checks in
+    Brave.
 - Work moves with two stops: approval of the spec, then a final report. Ask before pushing or merging.
