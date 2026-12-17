@@ -58,6 +58,16 @@ decided with the team. Code locations name a package and a symbol, as installed 
     DXOS's servers. The public upload streams its files, while the private upload goes to a separate endpoint,
     `uploadPrivatePluginBundle` in `@dxos/edge-client`. This plugin builds with `vendor: false`, since none of its
     modules run on DXOS's servers; its private upload is then 268 KB and succeeds.
+20. DXOS describes two different ways to set up the `dx` command-line tool. The plugin publishing guide
+    (`docs/plex/publishing-plugins.md`, step 1) installs it once for the machine with `npm install -g @dxos/cli`. That
+    command names no version, so it installs npm's `latest` tag: 0.17.0 on 2026-12-17, older than the `@next` snapshot
+    plugins are told to pin to. The `composer-plugin-dev` skill's `PUBLISHING.md` installs a copy pinned to the
+    snapshot into the project's `.dxos/` folder, with a wrapper that names a profile and a config file, and the skill
+    has `.gitignore` exclude `.dxos/`. Each new git worktree of a plugin therefore starts without `dx`, and has to set
+    it up again or call another worktree's copy. This plugin installs `@dxos/cli@0.18.0-next-341bb91` once for the
+    machine, matching its SDK pin, and chooses its profile with `DX_PROFILE=preview-composer-space`. That profile, under
+    `~/.config/dx/profile/`, holds the login and names the same servers as Composer Preview, so every worktree shares
+    it.
 
 ## 1. An agent cannot read a document from another space, even when that document is in its chat's context
 
