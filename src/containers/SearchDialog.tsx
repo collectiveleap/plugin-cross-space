@@ -75,7 +75,7 @@ export const SearchDialog = ({
   return (
     <Dialog.Content data-testid='crossSpace.searchDialog'>
       <Dialog.Header>
-        <Dialog.Title>Document from another space</Dialog.Title>
+        <Dialog.Title>Bring in a document from another space</Dialog.Title>
         <Dialog.CloseTrigger asChild>
           <SystemButton.Close />
         </Dialog.CloseTrigger>
