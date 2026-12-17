@@ -20,9 +20,14 @@ in. `PLUGIN.mdl` is its spec. `docs/what-composer-already-does.md` records what 
   `PUBLISHING.md`, with these additions:
   - Start from `origin/main`. A local `main` may be behind it.
   - Raise `version` in `package.json` before each publish. A version publishes once.
-  - On macOS, `dx` needs SQLite 3.45 or newer, and macOS ships 3.43. Add
-    `DYLD_LIBRARY_PATH=/opt/homebrew/opt/sqlite/lib` in front of the `exec` line of the `.dxos/dx` wrapper, so it
-    loads Homebrew's SQLite (concern 18).
+  - `dx` is installed once for the machine, in place of the copy in `.dxos/` that `PUBLISHING.md` step 1 sets up, so
+    every worktree and session can run it (concern 20). Its version is the `@dxos/cli` build of the commit that ends the
+    `@dxos/app-framework` version in `package.json`:
+    `npm view @dxos/cli versions --json | grep -o '[^"]*-next-<commit>'`, then `npm install -g @dxos/cli@<version>`.
+  - Call `dx` as `DYLD_LIBRARY_PATH=/opt/homebrew/opt/sqlite/lib DX_PROFILE=preview-composer-space dx …`.
+    `DX_PROFILE` chooses the profile in `~/.config/dx/profile/` that holds the login and names Composer Preview's
+    servers; `dx halo identity` prints its `identityDid`. On macOS, `dx` needs SQLite 3.45 or newer and macOS ships
+    3.43, so `DYLD_LIBRARY_PATH` makes it load Homebrew's SQLite (concern 18).
   - `dx account login` can print its approval link as a blank line. Build it from the code and the port `dx` listens
     on: `https://preview.composer.space/?cliLogin=http://127.0.0.1:<port>/cli-login&cliLoginState=<code>`,
     URL-encoded. `lsof -nP -a -c dx -iTCP -sTCP:LISTEN` names the port.

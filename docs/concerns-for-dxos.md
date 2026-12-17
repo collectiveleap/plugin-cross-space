@@ -51,8 +51,8 @@ decided with the team. Code locations name a package and a symbol, as installed 
     installed from DXOS's private registry instead, whose server allows both headers.
 18. On macOS, the `dx` command-line tool fails to start with "SQLite 3.43.2 is below the 3.45.0 the index requires":
     it loads the system's SQLite, and macOS ships 3.43.2. `dx` offers no setting to choose another SQLite. This
-    plugin's local `dx` wrapper sets `DYLD_LIBRARY_PATH=/opt/homebrew/opt/sqlite/lib`, so `dx` loads Homebrew's
-    SQLite 3.53.3.
+    plugin sets `DYLD_LIBRARY_PATH=/opt/homebrew/opt/sqlite/lib` on each call to `dx`, so it loads Homebrew's SQLite
+    3.53.3.
 19. `dx registry publish --private` fails with "Worker exceeded memory limit" when the build holds the `vendor/` folder
     that `composerPlugin` adds by default: 73 MB for this plugin. The `vendor/` folder lets a plugin's modules run on
     DXOS's servers. The public upload streams its files, while the private upload goes to a separate endpoint,
