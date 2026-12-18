@@ -15,9 +15,10 @@ in. `PLUGIN.mdl` is its spec. `docs/what-composer-already-does.md` records what 
 
 ## Publishing and checks
 
-- The plugin is delivered through DXOS's private registry, listed only to Steve's Composer identity. He installs or
-  updates it in Composer under Plugins → Registry, on any device signed in as that identity. Follow the skill's
-  `PUBLISHING.md`, with these additions:
+- The plugin is delivered through DXOS's private registry, listed only to Steve's Composer identity. Claude installs each
+  new version in Steve's Composer Preview in Brave: Plugins → Registry → Cross-space → Details → Install version.
+  Steve updates his other devices signed in as that identity. Follow the skill's `PUBLISHING.md`, with these
+  additions:
   - Start from `origin/main`. A local `main` may be behind it.
   - Raise `version` in `package.json` before each publish. A version publishes once.
   - `dx` is installed once for the machine, in place of the copy in `.dxos/` that `PUBLISHING.md` step 1 sets up, so
@@ -28,19 +29,28 @@ in. `PLUGIN.mdl` is its spec. `docs/what-composer-already-does.md` records what 
     `DX_PROFILE` chooses the profile in `~/.config/dx/profile/` that holds the login and names Composer Preview's
     servers; `dx halo identity` prints its `identityDid`. On macOS, `dx` needs SQLite 3.45 or newer and macOS ships
     3.43, so `DYLD_LIBRARY_PATH` makes it load Homebrew's SQLite (concern 18).
+  - Every `dx` command ends with a "403 Forbidden" error from a telemetry upload, after doing its work. Keep the whole
+    output of a publish, and confirm the new version in the registry: Cross-space's Details list its versions.
   - `dx account login` can print its approval link as a blank line. Build it from the code and the port `dx` listens
     on: `https://preview.composer.space/?cliLogin=http://127.0.0.1:<port>/cli-login&cliLoginState=<code>`,
     URL-encoded. `lsof -nP -a -c dx -iTCP -sTCP:LISTEN` names the port.
   - Keep `vendor: false` in `vite.config.ts`. With the `vendor/` folder the private upload fails (concern 19).
 - A plugin cannot be loaded by URL from a static host such as GitHub Pages, because Composer's loader sends tracing
   headers those hosts refuse (concern 17).
-- Run the checks in Brave with the Vite dev server serving `checks/`. Dev Server stays disabled in Composer, so the
-  checks exercise the installed copy. In the page:
-  `const checks = await import(`http://localhost:3967/checks/run.js?t=${Date.now()}`)`, then `checks.start('T-1')`,
-  then `checks.status()` until `done` is true.
+- Claude runs the checks and the release end to end, in Composer Preview in Brave through Claude in Chrome:
+  1. Start the Vite dev server, `npx vite`, which serves the plugin and `checks/`.
+  2. In Composer, open the gear → Plugins, click Enable under Dev Server, and reload. Confirm the page runs the
+     dev server's code by something the change shows.
+  3. Run every check. In the page:
+     `const checks = await import(`http://localhost:3967/checks/run.js?t=${Date.now()}`)`, then
+     `checks.start('T-1', 'T-2', …)`, then `checks.status()` until `done` is true.
+  4. Click Disable under Dev Server.
+  5. When every check passes, raise the version, publish, and install the new version from the registry.
+  6. Reload, run T-1 on the installed copy, and stop the dev server.
 - A check that needs Markdown's "/" menu pauses with `status().waitingFor` set to `"/"`, because the menu opens only
-  for a real keystroke. Click the end of the open document's last line through Claude in Chrome, press End, type
-  "/", then set `globalThis.__crossSpaceChecks.waitingFor = undefined`. The check carries on from there.
+  for a real keystroke. The check adds an empty last line to the open document. Click a line of the document's text
+  through Claude in Chrome, press ⌘End to reach that empty line, type "/", then set
+  `globalThis.__crossSpaceChecks.waitingFor = undefined`. The check carries on from there.
 - T-11 deletes the test space "Cross-space test: Research"; the other checks create it again.
 
 ## Spec and tests
