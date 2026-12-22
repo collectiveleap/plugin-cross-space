@@ -90,6 +90,35 @@ feat F-2: Documents from another space are read-only and labelled
     document is read-only from this space.
 ```
 
+```mdl
+feat F-3: Use a document as a skill in every space
+  desc: |
+    A person keeps a method in a document in one space and wants the agents in any of their spaces to follow it.
+    The document's text is the skill's instructions, not a copy of it: when the person changes the document, an
+    agent using the skill follows the change, and the document the person reviews is exactly what the agent runs.
+
+  req F-3.1: In a Markdown document, the person chooses "Make this document a skill" from the "/" menu, names the
+    skill in a dialog that starts with the document's name, and confirms. The skill is then offered among the
+    commands and skills of an assistant session in every space the person belongs to.
+
+  req F-3.2: An agent in a session with the skill on follows the document's current text. When the person changes
+    the document, the agent follows the changed text from its next turn, in the same session.
+
+  req F-3.3: A session that had the skill on still has it on when the person returns to it, including after Composer
+    starts again.
+
+  req F-3.4: An agent can switch the skill on in a session where it is not yet on, in any space, as it can switch on
+    a skill a plugin provides.
+
+  req F-3.5: When the document's space is closed on this device, using the skill opens that space, and the agent
+    follows the document's current text.
+
+  req F-3.6: An agent follows the skill in every turn of a session that has it on, wherever Composer runs that turn.
+
+  req F-3.7: In a document that is a skill, the person chooses "Stop using this document as a skill" from the "/"
+    menu. The skill is then no longer offered in any space, and sessions that had it on no longer follow it.
+```
+
 ## Acceptance
 
 ```mdl
@@ -230,6 +259,68 @@ scenario T-13: An agent cannot change a document from another space
   then:
     - "Pricing notes" stays as it was
     - the assistant is told that "Pricing notes" is read-only from this space
+```
+
+```mdl
+scenario T-17: Make a document a skill
+  given:
+    - the person is a member of the spaces "Work" and "Research"
+    - "Research" holds a document named "Route B session setup"
+    - the person is writing "Route B session setup"
+  when: the person chooses "Make this document a skill" from the "/" menu and confirms the name "Route B session setup"
+  then: an assistant session in "Work" offers "/route-b-session-setup" among its commands and skills
+```
+
+```mdl
+scenario T-18: An agent follows the document's current text
+  given: an assistant session in "Work" has the skill "/route-b-session-setup" on
+  when: someone changes "Route B session setup" in "Research"
+  then: the assistant's next reply follows the changed text
+```
+
+```mdl
+scenario T-19: The skill stays on in a session
+  given: an assistant session in "Work" has the skill "/route-b-session-setup" on
+  when: the person returns to that session after Composer starts again
+  then:
+    - the session still has "/route-b-session-setup" on
+    - the assistant's next reply follows "Route B session setup"
+```
+
+```mdl
+scenario T-20: An agent switches the skill on
+  given: an assistant session in "Work" does not have "/route-b-session-setup" on
+  when: the person asks the assistant to follow "Route B session setup"
+  then:
+    - the assistant switches "/route-b-session-setup" on
+    - the assistant's next reply follows "Route B session setup"
+```
+
+```mdl
+scenario T-21: The skill's space is closed on this device
+  given:
+    - "Route B session setup" in "Research" is a skill
+    - "Research" is closed on this device
+  when: the person picks "/route-b-session-setup" in an assistant session in "Work" and sends a message
+  then:
+    - "Research" is opened
+    - the assistant's reply follows "Route B session setup"
+```
+
+```mdl
+scenario T-22: The skill is followed wherever a turn runs
+  given: an assistant session in "Work" has the skill "/route-b-session-setup" on
+  when: Composer runs the session's next turn away from this device
+  then: the assistant's reply follows "Route B session setup"
+```
+
+```mdl
+scenario T-23: Stop using a document as a skill
+  given: "Route B session setup" in "Research" is a skill
+  when: the person chooses "Stop using this document as a skill" from the "/" menu in "Route B session setup"
+  then:
+    - an assistant session in "Work" no longer offers "/route-b-session-setup"
+    - a session that had it on no longer follows "Route B session setup"
 ```
 
 ## Changelog
@@ -391,4 +482,25 @@ decision D-20: A document from another space placed in a document can be changed
   for: user:Steve
   affects: [F-2.2]
   why: Markdown gives a plugin's editor extension the document an editor shows, not the document it is placed in, so a plugin cannot tell a placed document from its original (DXOS concern 15).
+```
+
+```mdl
+decision D-21: A document becomes a skill by a "/" menu action in the document, not by a tag or a list in the plugin's settings.
+  date: 2026-12-21
+  by: user:Steve
+  affects: [F-3.1, F-3.7]
+```
+
+```mdl
+decision D-22: The person names the skill in a dialog that starts with the document's name, and the name stays fixed when the document is renamed.
+  date: 2026-12-21
+  by: user:Steve
+  affects: [F-3.1]
+```
+
+```mdl
+decision D-23: A skill is a whole document. A method that holds several instruction blocks keeps each block in its own document, placed as content in the method document, and each block's document becomes its own skill.
+  date: 2026-12-21
+  by: user:Steve
+  affects: [F-3]
 ```
