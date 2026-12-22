@@ -68,6 +68,20 @@ decided with the team. Code locations name a package and a symbol, as installed 
     machine, matching its SDK pin, and chooses its profile with `DX_PROFILE=preview-composer-space`. That profile, under
     `~/.config/dx/profile/`, holds the login and names the same servers as Composer Preview, so every worktree shares
     it.
+21. A skill whose instructions cannot be read stops every request in a session that has the skill on: the assistant
+    answers "AI service error", and the session cannot be used until the skill is taken out of Composer's registry.
+    A plugin cannot let the session carry on without that one skill. This plugin's skills are documents in the
+    person's spaces, so closing the space that holds one made every session with that skill on fail; seen in
+    Composer Preview on 2026-12-21, with "Resolver is not set" from `AiSession.createRequest`. Nor can a plugin open
+    the closed space when a session reads the skill (concern 12). This plugin offers a skill only while its
+    document's space is open on this device (decision D-25 in `PLUGIN.mdl`).
+22. A session binds a skill from Composer's registry by its registry name (`dxn:<key>`), and an agent that runs on
+    EDGE looks that name up in EDGE's own registry (`AgentService.ts` in `@dxos/agent-runtime`: "EDGE spawns by key
+    from its own registry, which holds no process a plugin contributed"). A skill a plugin adds to the registry in
+    the person's browser is therefore unknown on EDGE, so a turn that runs there cannot follow it. Composer Preview
+    could not show this on 2026-12-21: a chat set to run on EDGE stayed at "Starting agent", with or without a
+    skill, and the console reported "agent admin not added by EDGE" for the test spaces. A plugin has no way to put
+    a skill in EDGE's registry (decision D-26 in `PLUGIN.mdl`).
 
 ## 1. An agent cannot read a document from another space, even when that document is in its chat's context
 

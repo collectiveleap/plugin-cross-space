@@ -6,7 +6,7 @@ import config from '../../dx.config.ts';
 import * as CrossSpaceOperation from '../types/CrossSpaceOperation.ts';
 import * as MarkdownCapabilities from '../types/MarkdownCapabilities.ts';
 
-/** PLUGIN.mdl F-1.2, F-1.3, F-3.1: the "/" menu of a Markdown document offers the search over every space, to place a link or content. */
+/** PLUGIN.mdl F-1.2, F-1.3, F-3.1, F-3.7: the "/" menu of a Markdown document offers the search over every space, to place a link or content. */
 export default Capability.makeModule(
   Effect.fnUntraced(function* () {
     const group = { id: config.plugin.key, label: config.plugin.name };
@@ -36,6 +36,15 @@ export default Capability.makeModule(
         group,
         order: 2,
         operation: CrossSpaceOperation.MakeSkill,
+      }),
+      // PLUGIN.mdl F-3.7.
+      Capability.contribute(MarkdownCapabilities.MenuExtension, {
+        id: `${config.plugin.key}.command.removeSkill`,
+        label: 'Stop using this document as a skill',
+        icon: 'ph--student--regular',
+        group,
+        order: 3,
+        operation: CrossSpaceOperation.RemoveSkill,
       }),
     ];
   }),

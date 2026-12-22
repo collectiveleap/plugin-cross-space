@@ -56,8 +56,9 @@ describe('PLUGIN.mdl T-1, when: the person chooses the "/" command to reference 
     expect(entries.map(({ label }) => label)).toEqual([
       'Link to a document from another space',
       'Content of a document from another space',
-      // PLUGIN.mdl F-3.1, tested in document-skill.test.ts.
+      // PLUGIN.mdl F-3.1 and F-3.7, tested in document-skill.test.ts.
       'Make this document a skill',
+      'Stop using this document as a skill',
     ]);
 
     for (const entry of entries.slice(0, 2)) {

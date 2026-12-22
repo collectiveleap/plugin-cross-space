@@ -165,34 +165,38 @@ const messageBox = () => {
 
 /** Types a message to the assistant in the open chat and sends it, as a person would. */
 export const ask = async (message) => {
-  const typed = await until(async () => {
-    const editor = messageBox();
-    const content = editor?.querySelector('.cm-content');
-    if (!content) {
+  // A chat that has just opened can reset its message box, so a message counts as sent only once the chat shows it.
+  const shownBefore = text().split(message).length - 1;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const typed = await until(async () => {
+      const content = messageBox()?.querySelector('.cm-content');
+      if (!content) {
+        return false;
+      }
+      content.focus();
+      if (!content.textContent.includes(message)) {
+        document.execCommand('insertText', false, message);
+      }
+      await wait(300);
+      return content.textContent.includes(message) && content;
+    });
+    if (!typed) {
+      throw new Error(`The chat message box did not take "${message}".`);
+    }
+    const sent = await until(async () => {
+      const content = messageBox()?.querySelector('.cm-content');
+      if (content && !content.textContent.includes(message)) {
+        return text().split(message).length - 1 > shownBefore;
+      }
+      document.querySelector('[data-testid="assistant.send"]')?.click();
+      await wait(1000);
       return false;
+    }, 10_000);
+    if (sent) {
+      return;
     }
-    content.focus();
-    if (!content.textContent.includes(message)) {
-      document.execCommand('insertText', false, message);
-    }
-    await wait(300);
-    return content.textContent.includes(message) && content;
-  });
-  if (!typed) {
-    throw new Error(`The chat message box did not take "${message}".`);
   }
-  const sent = await until(async () => {
-    const content = messageBox()?.querySelector('.cm-content');
-    if (content && !content.textContent.includes(message)) {
-      return true;
-    }
-    document.querySelector('[data-testid="assistant.send"]')?.click();
-    await wait(1000);
-    return false;
-  });
-  if (!sent) {
-    throw new Error(`"${message}" was typed but not sent.`);
-  }
+  throw new Error(`"${message}" was typed but not sent.`);
 };
 
 /**
@@ -422,3 +426,64 @@ export const removeTestSkills = (namePrefix) => {
   }
   return removed.map((skill) => skill.name);
 };
+
+/**
+ * Makes a test document in `space` a skill through the plugin's operation, as confirming the dialog does (T-17 checks
+ * the dialog itself). Returns the document's address and the command a session offers for it.
+ */
+export const makeTestSkill = async (space, name, content) => {
+  const address = await createDocument(space, name, content);
+  await globalThis.composer.invoke('dxn:com.collectiveleap.operation.crossSpace.addSkill', { document: address, name });
+  return { address, slash: `/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` };
+};
+
+/** Picks the skill offered for `slash` in the open chat's message box, as a person picks it from the list. */
+export const pickSkill = async (slash) => {
+  const offered = () =>
+    [...document.querySelectorAll('[role=listbox][aria-label="Completions"] [role=option]')].find((element) =>
+      element.textContent.trim().startsWith(slash),
+    );
+  // Found again on each try, since a chat that has just opened replaces its message box.
+  const clear = () => {
+    const content = messageBox()?.querySelector('.cm-content');
+    const view = content?.cmTile?.view ?? content?.cmView?.view;
+    view?.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '' } });
+    return content;
+  };
+  // The list is worked out as the person types, so a skill added since is listed only when typed again.
+  const option = await until(async () => {
+    const content = clear();
+    if (!content) {
+      return false;
+    }
+    content.focus();
+    document.execCommand('insertText', false, slash);
+    await wait(1500);
+    return offered() ?? false;
+  }, 30_000);
+  if (!option) {
+    clear();
+    throw new Error(`The chat offers no "${slash}".`);
+  }
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+    option.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
+  }
+  return until(() => !offered() && slash, 5_000);
+};
+
+/** How many times the page shows `expected`. */
+export const count = (expected) => text().split(expected).length - 1;
+
+/** Waits until the page shows `expected` once more than it did before `run` ran. */
+export const showsOnceMore = async (expected, run, ms = 180_000) => {
+  const before = count(expected);
+  await run();
+  return until(() => count(expected) > before && `"${expected}" shown ${count(expected)} times`, ms);
+};
+
+/** Keeps a check's state across a reload of the page, for a scenario about Composer starting again. */
+export const kept = (id) => ({
+  get: () => JSON.parse(sessionStorage.getItem(`crossSpaceChecks.${id}`) ?? 'null'),
+  set: (value) => sessionStorage.setItem(`crossSpaceChecks.${id}`, JSON.stringify(value)),
+  clear: () => sessionStorage.removeItem(`crossSpaceChecks.${id}`),
+});

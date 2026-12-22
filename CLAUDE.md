@@ -51,6 +51,9 @@ in. `PLUGIN.mdl` is its spec. `docs/what-composer-already-does.md` records what 
   for a real keystroke. The check adds an empty last line to the open document. Click a line of the document's text
   through Claude in Chrome, press ⌘End to reach that empty line, type "/", then set
   `globalThis.__crossSpaceChecks.waitingFor = undefined`. The check carries on from there.
+- T-19 checks a session after Composer starts again. Its first run stops with `status().waitingFor` set to `"reload"`;
+  reload the page, then start T-19 again, and it checks the session from there. Run it after the other checks, since
+  the reload ends any check still running.
 - T-11 deletes the test space "Cross-space test: Research"; the other checks create it again.
 
 ## Spec and tests

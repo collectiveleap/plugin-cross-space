@@ -140,6 +140,10 @@ describe('PLUGIN.mdl F-3.1: making a document a skill', () => {
 
     // Its instructions are the document's own text, by an address that names the document's space, and no copy is made.
     expect(skill!.instructions.source.uri).toBe(Obj.getURI(text));
+    // Composer's assistant reads the instructions through the reference's target, at once, when a request starts.
+    expect((skill!.instructions.source.target as { content?: string } | undefined)?.content).toBe(
+      'When the user says "ping", reply "pong".',
+    );
     expect(Obj.getURI(text)).toMatch(new RegExp(`^echo://${research.id}/`));
     expect((await research.db.query(Filter.everything()).run()).length).toBe(textsBefore);
   });
@@ -159,5 +163,127 @@ describe('PLUGIN.mdl D-24: the list of documents made skills, as the settings sp
       'user.skill.routeBSessionSetup2',
     );
     expect(DocumentSkills.keyFor('2027 plan')).toBe('user.skill.document2027Plan');
+  });
+});
+
+/** The plugin's list of documents made skills, and a way to set it as Composer's settings sync does. */
+const settingsOf = (harness: Awaited<ReturnType<typeof setup>>['harness']) => {
+  const [atom] = harness.getAll(DocumentSkills.SettingsAtom);
+  const atoms = harness.get(Capabilities.AtomRegistry);
+  return {
+    get: () => DocumentSkills.skillsOf(atoms.get(atom)),
+    set: (skills: DocumentSkills.DocumentSkill[]) => atoms.set(atom, { skills }),
+  };
+};
+
+const inRegistry = async (client: { graph: { registry: { getByURI: (uri: string) => unknown } } }, key: string) => {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if (client.graph.registry.getByURI(`dxn:${key}`)) {
+      return true;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  return false;
+};
+
+describe('PLUGIN.mdl F-3.3: a skill stays offered after Composer starts again, and on every device', () => {
+  test('T-19: a list of documents made skills, as Composer reads it at startup or from another device, puts each skill in the registry', async () => {
+    const { harness, client, document, text } = await setup();
+    await using _ = harness;
+    const settings = settingsOf(harness);
+
+    settings.set([
+      {
+        key: 'user.skill.routeBSessionSetup',
+        name: 'Route B session setup',
+        document: Obj.getURI(document),
+        instructions: Obj.getURI(text),
+      },
+    ]);
+
+    expect(await inRegistry(client, 'user.skill.routeBSessionSetup')).toBe(true);
+  });
+});
+
+describe('PLUGIN.mdl F-3.7: stopping using a document as a skill', () => {
+  test('T-23, when: in a Markdown document, the "/" menu offers "Stop using this document as a skill"', async () => {
+    const { harness } = await setup();
+    await using _ = harness;
+
+    const labels = harness
+      .getAll(MarkdownCapabilities.MenuExtension)
+      .filter((extension) => extension.group.id === meta.profile.key)
+      .map(({ label }) => label);
+    expect(labels).toContain('Stop using this document as a skill');
+  });
+
+  test('T-23, then: the skill is no longer offered in any space, and leaves the list on every device', async () => {
+    const { harness, client, document } = await setup();
+    await using _ = harness;
+    await harness.invoke(CrossSpaceOperation.AddSkill, { document: Obj.getURI(document), name: 'Route B session setup' });
+    expect(await inRegistry(client, 'user.skill.routeBSessionSetup')).toBe(true);
+
+    // when: the person chooses "Stop using this document as a skill" in "Route B session setup"
+    const entry = harness
+      .getAll(MarkdownCapabilities.MenuExtension)
+      .find(({ label }) => label === 'Stop using this document as a skill');
+    await harness.invoke(entry!.operation, { subject: EDITOR, head: 0 });
+
+    expect(settingsOf(harness).get()).toEqual([]);
+    expect(client.graph.registry.getByURI('dxn:user.skill.routeBSessionSetup')).toBeUndefined();
+  });
+
+  test('a skill another device stopped using leaves this device\'s registry', async () => {
+    const { harness, client, document } = await setup();
+    await using _ = harness;
+    await harness.invoke(CrossSpaceOperation.AddSkill, { document: Obj.getURI(document), name: 'Route B session setup' });
+    expect(await inRegistry(client, 'user.skill.routeBSessionSetup')).toBe(true);
+
+    settingsOf(harness).set([]);
+
+    expect(client.graph.registry.getByURI('dxn:user.skill.routeBSessionSetup')).toBeUndefined();
+  });
+});
+
+describe('PLUGIN.mdl F-3.2: an agent follows the document\'s current text', () => {
+  test('T-18: after the document changes, the skill\'s instructions read the changed text, from another space', async () => {
+    const { harness, client, work, document, text } = await setup();
+    await using _ = harness;
+    await harness.invoke(CrossSpaceOperation.AddSkill, { document: Obj.getURI(document), name: 'Route B session setup' });
+    expect(await inRegistry(client, 'user.skill.routeBSessionSetup')).toBe(true);
+    const skill = client.graph.registry.getByURI('dxn:user.skill.routeBSessionSetup') as Skill.Skill;
+
+    // when: someone changes "Route B session setup" in "Research"
+    Obj.update(text, (mutable) => {
+      (mutable as { content: string }).content = 'When the user says "ping", reply "pong v2".';
+    });
+
+    // then: the instructions, resolved as a session in "Work" resolves them, are the changed text
+    const resolved = (await work.db.makeRef(skill.instructions.source.uri as never).load()) as unknown as { content: string };
+    expect(resolved.content).toBe('When the user says "ping", reply "pong v2".');
+  });
+});
+
+describe("PLUGIN.mdl F-3.5: the document's space is closed on this device", () => {
+  test('T-21: while the space is closed the skill is not offered, so no session fails on it, and it returns when the space opens', async () => {
+    const { harness, client, research, document } = await setup();
+    await using _ = harness;
+    await harness.invoke(CrossSpaceOperation.AddSkill, { document: Obj.getURI(document), name: 'Route B session setup' });
+    expect(await inRegistry(client, 'user.skill.routeBSessionSetup')).toBe(true);
+
+    await research.close();
+    const gone = async () => {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        if (!client.graph.registry.getByURI('dxn:user.skill.routeBSessionSetup')) {
+          return true;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      return false;
+    };
+    expect(await gone()).toBe(true);
+
+    await research.open();
+    expect(await inRegistry(client, 'user.skill.routeBSessionSetup')).toBe(true);
   });
 });

@@ -19,6 +19,10 @@ const SCENARIOS: Record<string, string> = {
   'T-15': 'An added document stays with the session',
   'T-16': 'Remove a document from another space from a session',
   'T-17': 'Make a document a skill',
+  'T-18': "An agent follows the document's current text",
+  'T-19': 'The skill stays on in a session',
+  'T-20': 'An agent switches the skill on',
+  'T-23': 'Stop using a document as a skill',
 };
 
 type Status = { done: boolean; waitingFor?: string; results: Record<string, { pass: boolean; steps?: unknown; error?: string }> };
@@ -46,29 +50,39 @@ const pressSlash = async (page: Page) => {
   });
 };
 
+/** Starts the check `id` in the page and waits for it to finish, giving it the keystrokes it waits on. */
+const runCheck = async (page: Page, id: string) => {
+  await page.evaluate(async ({ url, id }) => {
+    const runner = await import(/* @vite-ignore */ `${url}/checks/run.js?t=${Date.now()}`);
+    runner.start(id);
+  }, { url: DEV_SERVER, id });
+
+  let status: Status | undefined;
+  await expect
+    .poll(
+      async () => {
+        status = await page.evaluate(() => (globalThis as any).__crossSpaceChecks as Status);
+        if (status?.waitingFor === '/') {
+          await pressSlash(page);
+        }
+        return status?.done;
+      },
+      { timeout: 9 * 60_000, intervals: [2_000] },
+    )
+    .toBe(true);
+  return status!.results[id];
+};
+
 for (const [id, title] of Object.entries(SCENARIOS)) {
   test(`PLUGIN.mdl ${id}: ${title}`, async ({ page }) => {
     await openComposer(page);
-    await page.evaluate(async ({ url, id }) => {
-      const runner = await import(/* @vite-ignore */ `${url}/checks/run.js?t=${Date.now()}`);
-      runner.start(id);
-    }, { url: DEV_SERVER, id });
-
-    let status: Status | undefined;
-    await expect
-      .poll(
-        async () => {
-          status = await page.evaluate(() => (globalThis as any).__crossSpaceChecks as Status);
-          if (status?.waitingFor === '/') {
-            await pressSlash(page);
-          }
-          return status?.done;
-        },
-        { timeout: 9 * 60_000, intervals: [2_000] },
-      )
-      .toBe(true);
-
-    const result = status!.results[id];
+    let result = await runCheck(page, id);
+    // A check about Composer starting again asks for a reload, then carries on when run again.
+    if ((result as { waitingFor?: string }).waitingFor === 'reload') {
+      await page.reload();
+      await openComposer(page);
+      result = await runCheck(page, id);
+    }
     expect(result, JSON.stringify(result, null, 2)).toMatchObject({ pass: true });
   });
 }

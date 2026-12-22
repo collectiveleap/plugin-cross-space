@@ -191,3 +191,19 @@ export const AddSkill = Operation.make({
   output: Schema.Struct({ key: Schema.String.annotate({ description: "The skill's key in the registry." }) }),
   services: [Capability.Service],
 });
+
+/**
+ * PLUGIN.mdl F-3.7: the Markdown "/" menu's entry that stops using the document being written as a skill. The skill
+ * is then no longer offered in any space.
+ */
+export const RemoveSkill = Operation.make({
+  meta: {
+    key: DXN.make('com.collectiveleap.operation.crossSpace.removeSkill'),
+    name: 'Stop using this document as a skill',
+    description: 'Stops using the Markdown document being written as a skill, in every space.',
+    icon: 'ph--student--regular',
+  },
+  input: EditorCommandInput,
+  output: Schema.Void,
+  services: [Capability.Service],
+});

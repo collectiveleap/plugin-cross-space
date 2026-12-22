@@ -511,3 +511,21 @@ decision D-24: The list of documents used as skills is kept in Composer's settin
   by: user:Steve
   affects: [F-3.1, F-3.3, F-3.7]
 ```
+
+```mdl
+decision D-25: A skill made from a document is offered only while the document's space is open on this device; until Composer changes, the person opens the space to use the skill, and a session that has it on carries on without it while the space is closed. T-21 is not met.
+  date: 2026-12-21
+  by: agent:claude-code
+  for: user:Steve
+  affects: [F-3.5]
+  why: Composer offers no point at which a plugin acts before a skill's instructions are read (DXOS concern 12), and a skill whose instructions cannot be read stops every request in a session that has it on (DXOS concern 21).
+```
+
+```mdl
+decision D-26: A skill made from a document is followed only in turns that run on this device. T-22 is not met.
+  date: 2026-12-21
+  by: agent:claude-code
+  for: user:Steve
+  affects: [F-3.6]
+  why: An agent on EDGE looks a skill up in EDGE's own registry, where a plugin cannot add one (DXOS concern 22).
+```
