@@ -3,7 +3,8 @@
 Each concern is something this plugin works around today, and which would be better solved in Composer itself. Each
 says what happens, the evidence, where it sits in DXOS's code, what this plugin does instead, and what is to be
 decided with the team. Code locations name a package and a symbol, as installed from npm at the pinned snapshot
-`0.18.0-next-341bb91`; "Composer Preview" means https://preview.composer.space as served on 2026-12-15.
+`0.18.0-next-341bb91`; "Composer Preview" means https://preview.composer.space as served from 2026-12-15 to
+2026-12-21.
 
 ## The concerns
 
