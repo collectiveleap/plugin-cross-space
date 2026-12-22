@@ -159,3 +159,35 @@ export const ReadDocument = Operation.make({
 });
 
 export type ReadDocumentOutput = Operation.Definition.Output<typeof ReadDocument>;
+
+/** The Markdown "/" menu's skill entry: opens the dialog that names a skill made from the document being written. */
+export const MakeSkill = Operation.make({
+  meta: {
+    key: DXN.make('com.collectiveleap.operation.crossSpace.makeSkill'),
+    name: 'Make this document a skill',
+    description: 'Opens, from a Markdown document, the dialog that names a skill made from that document.',
+    icon: 'ph--student--regular',
+  },
+  input: EditorCommandInput,
+  output: Schema.Void,
+  services: [Capability.Service],
+});
+
+/**
+ * PLUGIN.mdl F-3.1: makes a document a skill with the name the person confirmed. The skill's instructions are the
+ * document's own text, and it is offered in every space.
+ */
+export const AddSkill = Operation.make({
+  meta: {
+    key: DXN.make('com.collectiveleap.operation.crossSpace.addSkill'),
+    name: 'Make a document a skill',
+    description: "Makes a document a skill, offered in every space, whose instructions are the document's own text.",
+    icon: 'ph--student--regular',
+  },
+  input: Schema.Struct({
+    document: Schema.String.annotate({ description: 'Address of the document (echo://<space>/<object>).' }),
+    name: Schema.String.annotate({ description: 'Name of the skill, as the person confirmed it.' }),
+  }),
+  output: Schema.Struct({ key: Schema.String.annotate({ description: "The skill's key in the registry." }) }),
+  services: [Capability.Service],
+});

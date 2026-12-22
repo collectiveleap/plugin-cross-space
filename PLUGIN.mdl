@@ -504,3 +504,10 @@ decision D-23: A skill is a whole document. A method that holds several instruct
   by: user:Steve
   affects: [F-3]
 ```
+
+```mdl
+decision D-24: The list of documents used as skills is kept in Composer's settings space, so a skill made on one device is offered on every device the person uses.
+  date: 2026-12-21
+  by: user:Steve
+  affects: [F-3.1, F-3.3, F-3.7]
+```

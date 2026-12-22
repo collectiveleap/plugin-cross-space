@@ -18,6 +18,7 @@ const SCENARIOS: Record<string, string> = {
   'T-14': 'Add a document from another space to an assistant session directly',
   'T-15': 'An added document stays with the session',
   'T-16': 'Remove a document from another space from a session',
+  'T-17': 'Make a document a skill',
 };
 
 type Status = { done: boolean; waitingFor?: string; results: Record<string, { pass: boolean; steps?: unknown; error?: string }> };
@@ -36,7 +37,8 @@ const openComposer = async (page: Page) => {
 
 /** Presses "/" at the end of the open document, for a check that waits on a key only the keyboard can give. */
 const pressSlash = async (page: Page) => {
-  const line = page.locator('.cm-editor', { hasText: 'Plan for Q1.' }).first().locator('.cm-line').last();
+  const containing = await page.evaluate(() => (globalThis as any).__crossSpaceChecks.slashIn ?? 'Plan for Q1.');
+  const line = page.locator('.cm-editor', { hasText: containing }).first().locator('.cm-line').last();
   await line.click();
   await page.keyboard.press('/');
   await page.evaluate(() => {

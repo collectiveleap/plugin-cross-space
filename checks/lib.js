@@ -92,11 +92,20 @@ export const enter = async (space) => {
 
 /** Opens a document by clicking its name in the navigation tree, as a person would. */
 export const openInTree = async (name) => {
-  const item = await until(() =>
+  const find = () =>
     [...document.querySelectorAll('[role=treeitem]')].find((element) =>
       [...element.querySelectorAll('*')].some((child) => child.childElementCount === 0 && child.textContent.trim() === name),
-    ),
-  );
+    );
+  // A document can sit in a collapsed group, such as "Collections"; a person opens the group to reach it.
+  const item = await until(() => {
+    const found = find();
+    if (!found) {
+      document
+        .querySelectorAll('[role=treeitem][aria-expanded="false"] .dx-tree-branch-trigger')
+        .forEach((trigger) => trigger.click());
+    }
+    return found;
+  });
   if (!item) {
     throw new Error(`No "${name}" in the navigation tree.`);
   }
@@ -259,6 +268,10 @@ export const openSlashMenu = async (containing) => {
   const end = view.state.doc.length;
   view.dispatch({ changes: { from: end, insert: '\n' }, selection: { anchor: end + 1 } });
   view.focus();
+  // Whoever presses the key finds the document by this text.
+  if (globalThis.__crossSpaceChecks) {
+    globalThis.__crossSpaceChecks.slashIn = containing;
+  }
   await pressKey('/');
 };
 
@@ -363,4 +376,49 @@ export const steps = () => {
   };
   const result = () => ({ pass: recorded.every((entry) => entry.pass), steps: recorded });
   return { step, result };
+};
+
+/**
+ * The commands and skills the open chat offers for what a person types after "/", as its message box lists them
+ * ("/ for skills"). The typed text is cleared afterwards.
+ */
+export const commandsOffered = async (typed) => {
+  const content = await until(() => messageBox()?.querySelector('.cm-content'));
+  if (!content) {
+    throw new Error('The chat has no message box.');
+  }
+  const view = content.cmTile?.view ?? content.cmView?.view;
+  content.focus();
+  document.execCommand('insertText', false, typed);
+  const offered = await until(() => {
+    const list = document.querySelector('[role=listbox][aria-label="Completions"]');
+    const options = [...(list?.querySelectorAll('[role=option]') ?? [])].map((option) => option.textContent.trim());
+    return options.length > 0 && options;
+  }, 5_000);
+  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '' } });
+  return offered ?? [];
+};
+
+/** The skill dialog's name field and its button, while the dialog is open. */
+export const skillDialog = () => document.querySelector('[data-testid="crossSpace.skillDialog"]');
+
+const SETTINGS = 'com.collectiveleap.plugin.crossSpace.capability.settings';
+
+/**
+ * Removes the skills a check made, from the plugin's settings and from the registry. A test aid: it reaches into
+ * Composer's plugin manager, which the plugin itself never does, so a check leaves no test skill on the person's
+ * other devices.
+ */
+export const removeTestSkills = (namePrefix) => {
+  const { manager } = globalThis.composer;
+  const [atom] = manager.capabilities.getAll({ identifier: SETTINGS });
+  const settings = manager.registry.get(atom);
+  const skills = Array.isArray(settings?.skills) ? settings.skills : [];
+  const removed = skills.filter((skill) => skill.name.startsWith(namePrefix));
+  manager.registry.set(atom, { ...settings, skills: skills.filter((skill) => !removed.includes(skill)) });
+  const registry = client().graph.registry;
+  for (const entity of registry.list().filter((entity) => entity.name?.startsWith(namePrefix))) {
+    registry.remove(entity.id);
+  }
+  return removed.map((skill) => skill.name);
 };
