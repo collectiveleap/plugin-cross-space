@@ -164,8 +164,9 @@ const messageBox = () => {
 };
 
 /** Types a message to the assistant in the open chat and sends it, as a person would. */
-export const ask = async (message) => {
+export const ask = async (message, { command = false } = {}) => {
   // A chat that has just opened can reset its message box, so a message counts as sent only once the chat shows it.
+  // A command is not shown, so it counts as sent once the box is cleared.
   const shownBefore = text().split(message).length - 1;
   for (let attempt = 0; attempt < 3; attempt++) {
     const typed = await until(async () => {
@@ -186,7 +187,7 @@ export const ask = async (message) => {
     const sent = await until(async () => {
       const content = messageBox()?.querySelector('.cm-content');
       if (content && !content.textContent.includes(message)) {
-        return text().split(message).length - 1 > shownBefore;
+        return command || text().split(message).length - 1 > shownBefore;
       }
       document.querySelector('[data-testid="assistant.send"]')?.click();
       await wait(1000);
@@ -205,7 +206,7 @@ export const ask = async (message) => {
  */
 export const crossSpaceCommand = async (query) => {
   for (let attempt = 0; attempt < 3; attempt++) {
-    await ask(`/cross-space ${query}`);
+    await ask(`/cross-space ${query}`, { command: true });
     if (await until(searchDialog, 8_000)) {
       return;
     }

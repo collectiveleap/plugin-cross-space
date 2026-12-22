@@ -4,7 +4,7 @@
 // for a reload, with `waitingFor` set to "reload"; run T-19 again after the reload and it checks the session.
 //
 
-export default async ({ WORK, testSpace, freshSpaces, makeTestSkill, createDocument, enter, openInTree, openCompanion, pickSkill, commandsOffered, ask, showsOnceMore, removeTestSkills, kept, until, token, steps }) => {
+export default async ({ WORK, testSpace, freshSpaces, makeTestSkill, createDocument, enter, openInTree, openCompanion, pickSkill, commandsOffered, ask, showsOnceMore, count, removeTestSkills, kept, until, token, steps }) => {
   const { step, result } = steps();
   const state = kept('T-19');
   const saved = state.get();
@@ -37,9 +37,13 @@ export default async ({ WORK, testSpace, freshSpaces, makeTestSkill, createDocum
       await openCompanion();
       return until(async () => (await commandsOffered(saved.slash)).find((entry) => entry.startsWith(saved.slash)) ?? false, 30_000);
     });
-    await step(`the person returns to the session, and the assistant's next reply follows "${saved.name}"`, async () =>
-      showsOnceMore(saved.reply, () => ask('ping')),
-    );
+    await step(`the person returns to the session, and the assistant's next reply follows "${saved.name}"`, async () => {
+      // The reply from before the restart shows first, so only a new reply counts.
+      if (!(await until(() => count(saved.reply) > 0, 30_000))) {
+        throw new Error('The session does not show its earlier reply.');
+      }
+      return showsOnceMore(saved.reply, () => ask('ping'));
+    });
   } finally {
     state.clear();
     removeTestSkills('Route B session setup T');
