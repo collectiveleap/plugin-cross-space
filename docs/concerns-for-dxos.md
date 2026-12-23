@@ -4,7 +4,7 @@ Each concern is something this plugin works around today, and which would be bet
 says what happens, the evidence, where it sits in DXOS's code, what this plugin does instead, and what is to be
 decided with the team. Code locations name a package and a symbol, as installed from npm at the pinned snapshot
 `0.18.0-next-341bb91`; "Composer Preview" means https://preview.composer.space as served from 2026-12-15 to
-2026-12-21.
+2026-12-22.
 
 ## The concerns
 
@@ -83,6 +83,20 @@ decided with the team. Code locations name a package and a symbol, as installed 
     could not show this on 2026-12-21: a chat set to run on EDGE stayed at "Starting agent", with or without a
     skill, and the console reported "agent admin not added by EDGE" for the test spaces. A plugin has no way to put
     a skill in EDGE's registry (decision D-26 in `PLUGIN.mdl`).
+23. A new version of a plugin installed from the registry does not stay installed. Installed plugins are shared
+    across the person's devices through the settings space, under `org.dxos.app-framework.plugins.installed`. At
+    startup Composer writes that shared list over the device's own (`installedPlugins` in
+    `plugin-space/src/capabilities/settings-sync/binding.ts`), but an install on a device is never written back to
+    the shared list: that direction is read only when something else triggers it, since `UrlLoader`'s store sends no
+    change notice. So a device runs the new version for one load, and during that load its own list is rewritten to
+    the old version, which it runs from the next start. Seen in Composer Preview in Brave on 2026-12-22: after
+    "Update" to Cross-space 0.1.3, the next load ran 0.1.3 while the device's list already read 0.1.0, and the load
+    after that ran 0.1.0; the person's Mac desktop app, updated to 0.1.3, shares the same list. "Use a different
+    plugin set on this device" does not help, because it keeps only which plugins are turned on
+    (`AppSettings.PLUGINS_NAMESPACE`), not their installed versions. Composer can keep a settings namespace on one
+    device (`takeLocal` in `settings-sync.ts`), but offers no control that does so for installed versions. This
+    plugin's new versions therefore reach none of the person's devices; to run one, it is updated again before each
+    load.
 
 ## 1. An agent cannot read a document from another space, even when that document is in its chat's context
 
